@@ -7,6 +7,7 @@ name: Release
 #   gh attestation verify <deb> --repo <owner>/pam-entra-sudo \
 #     --signer-workflow <owner>/pam-entra-sudo/.github/workflows/release.yml \
 #     --source-ref refs/tags/vX.Y.Z
+# The 24.04 and 26.04 packages then go to the apt repository at deb.matchory.net.
 on:
   push:
     tags: ["v*"]
@@ -115,3 +116,23 @@ jobs:
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$TAG" --notes "Packages for Ubuntu 20.04, 22.04, 24.04 and 26.04, amd64 and arm64. Checksums in SHA256SUMS." \
             *.deb *.buildinfo SHA256SUMS
+
+  # The publisher downloads the assets from the release and checks each one's
+  # attestation from the publish job above. It accepts this workflow file only,
+  # at a version tag, so this job has to stay in this file.
+  publish-deb:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: read
+    steps:
+      - uses: matchory/deb-repository/publish@560683db989acc724eafd382a2df4b0cc523c16d # v1.0.0
+        with:
+          # Only the releases the apt repository serves: a package for another
+          # one fails the whole request.
+          patterns: |
+            *.ubuntu24.04_*.deb
+            *.ubuntu26.04_*.deb
