@@ -108,6 +108,14 @@ and publishes them with `SHA256SUMS` as the GitHub release. The 24.04 and
 26.04 packages then go to the apt repository at `deb.matchory.net`. Install
 from there, or from the release by pinned checksum.
 
+Every package is built twice, on separate runners, from Ubuntu images pinned
+by digest: the `reproduce` job rebuilds it with `.github/build-deb.sh`, the
+same script as the build, and nothing is attested or published unless both
+builds are byte-identical. If they differ because the Ubuntu archive changed
+between the two builds (the job shows the build dependencies that differ),
+re-run the release. Update an image digest with a pull request
+(`docker buildx imagetools inspect ubuntu:NN.NN`).
+
 To release, push a signed tag on a commit of `main`:
 
 ```
