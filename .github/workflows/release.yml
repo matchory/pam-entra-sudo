@@ -46,6 +46,9 @@ jobs:
             *) echo "$GITHUB_SHA is not on main ($status)" >&2; exit 1 ;;
           esac
 
+  # The Ubuntu images are pinned by digest, so every build of a release starts
+  # from the same system. Update a digest with a pull request:
+  # docker buildx imagetools inspect ubuntu:NN.NN
   build:
     needs: check
     strategy:
@@ -53,8 +56,17 @@ jobs:
       matrix:
         release: ["20.04", "22.04", "24.04", "26.04"]
         arch: [amd64, arm64]
+        include:
+          - release: "20.04"
+            image: ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214
+          - release: "22.04"
+            image: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+          - release: "24.04"
+            image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          - release: "26.04"
+            image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    container: ubuntu:${{ matrix.release }}
+    container: ${{ matrix.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

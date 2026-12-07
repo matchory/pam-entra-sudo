@@ -108,6 +108,9 @@ and publishes them with `SHA256SUMS` as the GitHub release. The 24.04 and
 26.04 packages then go to the apt repository at `deb.matchory.net`. Install
 from there, or from the release by pinned checksum.
 
+The build jobs run in Ubuntu images pinned by digest. Update a digest with a
+pull request (`docker buildx imagetools inspect ubuntu:NN.NN`).
+
 To release, push a signed tag on a commit of `main`:
 
 ```
