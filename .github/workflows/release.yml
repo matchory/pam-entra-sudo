@@ -129,7 +129,7 @@ jobs:
       id-token: write
       attestations: read
     steps:
-      - uses: matchory/deb-repository/publish@560683db989acc724eafd382a2df4b0cc523c16d # v1.0.0
+      - uses: matchory/deb-repository/publish@36a5cc250ebb13832bf2d54449924dedc3ea0350 # v1.0.0
         with:
           # Only the releases the apt repository serves: a package for another
           # one fails the whole request.
