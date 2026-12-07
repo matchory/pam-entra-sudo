@@ -5,8 +5,10 @@ name: Release
 # provenance attestation, as the GitHub release for that tag. Consumers check
 # the attestation before pinning a checksum:
 #   gh attestation verify <deb> --repo <owner>/pam-entra-sudo \
-#     --signer-workflow <owner>/pam-entra-sudo/.github/workflows/release.yml \
+#     --signer-workflow <owner>/deb-repository/.github/workflows/attest.yml \
 #     --source-ref refs/tags/vX.Y.Z
+# The attestation comes from deb-repository's attest workflow, not from this
+# one: the build jobs never hold the signing identity (SLSA Build L3).
 # The 24.04 and 26.04 packages then go to the apt repository at deb.matchory.net.
 on:
   push:
@@ -31,6 +33,18 @@ jobs:
             echo "::error::A release for $TAG already exists: release by pushing a tag, not in the UI. Use the next version."
             exit 1
           fi
+      # Releases come only from reviewed code: the tagged commit must be on
+      # main (identical to it or behind it). Checked before anything is built or
+      # attested.
+      - name: Check the tagged commit is on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          case "$status" in
+            identical|behind) ;;
+            *) echo "$GITHUB_SHA is not on main ($status)" >&2; exit 1 ;;
+          esac
 
   build:
     needs: check
@@ -95,33 +109,28 @@ jobs:
             dist/*.buildinfo
           if-no-files-found: error
 
-  publish:
+  # Attests the build jobs' .deb artifacts. The publisher accepts provenance
+  # signed by this reusable workflow only, at the commits it lists.
+  attest:
     needs: build
+    permissions:
+      id-token: write
+      attestations: write
+    uses: matchory/deb-repository/.github/workflows/attest.yml@SIGNER_SHA # v2.0.0
+    with:
+      artifacts: deb-*
+
+  publish:
+    needs: attest
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      id-token: write
-      attestations: write
     steps:
-      # Releases come only from reviewed code: the tagged commit must be on
-      # main (identical to it or behind it).
-      - name: Check the tagged commit is on main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
-          case "$status" in
-            identical|behind) ;;
-            *) echo "$GITHUB_SHA is not on main ($status)" >&2; exit 1 ;;
-          esac
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: deb-*
           merge-multiple: true
           path: dist
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: dist/*.deb
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,7 +144,7 @@ jobs:
             *.deb *.buildinfo SHA256SUMS
 
   # The publisher downloads the assets from the release and checks each one's
-  # attestation from the publish job above. It accepts this workflow file only,
+  # attestation from the attest job above. It accepts this workflow file only,
   # at a version tag, so this job has to stay in this file.
   publish-deb:
     needs: publish
@@ -146,7 +155,7 @@ jobs:
       id-token: write
       attestations: read
     steps:
-      - uses: matchory/deb-repository/publish@36a5cc250ebb13832bf2d54449924dedc3ea0350 # v1.0.0
+      - uses: matchory/deb-repository/publish@SIGNER_SHA # v2.0.0
         with:
           # Only the releases the apt repository serves: a package for another
           # one fails the whole request.
