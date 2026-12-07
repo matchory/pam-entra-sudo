@@ -16,7 +16,24 @@ permissions:
   contents: read
 
 jobs:
+  # A release created in the UI is published, empty and immutable before this
+  # runs; the publish job could never attach the packages. Stop before building.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check no release exists for the tag yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release for $TAG already exists: release by pushing a tag, not in the UI. Use the next version."
+            exit 1
+          fi
+
   build:
+    needs: check
     strategy:
       fail-fast: true
       matrix:

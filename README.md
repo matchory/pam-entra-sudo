@@ -104,5 +104,18 @@ CI runs them on Ubuntu 20.04, 22.04, 24.04 and 26.04, on amd64 and arm64.
 Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: it tests and
 builds `pam-entra-sudo_X.Y.Z.ubuntuNN.NN_ARCH.deb` (package version
 `X.Y.Z~ubuntuNN.NN`) for each supported Ubuntu release on amd64 and arm64,
-and publishes them with `SHA256SUMS` as the GitHub release. Install
-them by pinned checksum.
+and publishes them with `SHA256SUMS` as the GitHub release. The 24.04 and
+26.04 packages then go to the apt repository at `deb.matchory.net`. Install
+from there, or from the release by pinned checksum.
+
+To release, push a signed tag on a commit of `main`:
+
+```
+git tag -s vX.Y.Z -m vX.Y.Z <commit>
+git push origin vX.Y.Z
+```
+
+Do not create the release in the GitHub UI: that publishes an empty release
+before the build runs, and releases are immutable, so it can never receive
+the packages and its version is lost. The workflow stops at once if a release
+for the tag already exists.
