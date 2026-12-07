@@ -110,13 +110,13 @@ jobs:
           if-no-files-found: error
 
   # Attests the build jobs' .deb artifacts. The publisher accepts provenance
-  # signed by this reusable workflow only, at the commits it lists.
+  # signed by this reusable workflow only, in the versions it lists.
   attest:
     needs: build
     permissions:
       id-token: write
       attestations: write
-    uses: matchory/deb-repository/.github/workflows/attest.yml@SIGNER_SHA # v2.0.0
+    uses: matchory/deb-repository/.github/workflows/attest.yml@873752a3ed715dfb1774dcc8c3e34d295996d79a # v2.0.0
     with:
       artifacts: deb-*
 
@@ -155,7 +155,7 @@ jobs:
       id-token: write
       attestations: read
     steps:
-      - uses: matchory/deb-repository/publish@SIGNER_SHA # v2.0.0
+      - uses: matchory/deb-repository/publish@873752a3ed715dfb1774dcc8c3e34d295996d79a # v2.0.0
         with:
           # Only the releases the apt repository serves: a package for another
           # one fails the whole request.
